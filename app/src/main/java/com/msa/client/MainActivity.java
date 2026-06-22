@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                request.grant(request.getResources());
+                request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
             }
         });
     }

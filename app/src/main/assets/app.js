@@ -1,6 +1,6 @@
 const dict = {
   zh: {
-    server: '服务器', account: '账号', password: '密码', login: '登录',
+    account: '账号', password: '密码', login: '登录',
     records: '开卡记录', refresh: '刷新', searchSim: '搜索SIM',
     allType: '全部类型', allState: '全部状态', pending: '待处理',
     processing: '处理中', success: '成功', failed: '失败',
@@ -10,7 +10,7 @@ const dict = {
     tabRecords: '记录', tabProfile: '我的'
   },
   en: {
-    server: 'Server', account: 'Account', password: 'Password', login: 'Login',
+    account: 'Account', password: 'Password', login: 'Login',
     records: 'SIM Record', refresh: 'Refresh', searchSim: 'Search SIM',
     allType: 'All Type', allState: 'All State', pending: 'Pending',
     processing: 'Processing', success: 'Success', failed: 'Failed',
@@ -20,7 +20,7 @@ const dict = {
     tabRecords: 'Records', tabProfile: 'Profile'
   },
   ms: {
-    server: 'Pelayan', account: 'Akaun', password: 'Kata laluan', login: 'Log masuk',
+    account: 'Akaun', password: 'Kata laluan', login: 'Log masuk',
     records: 'Rekod SIM', refresh: 'Segar semula', searchSim: 'Cari SIM',
     allType: 'Semua Jenis', allState: 'Semua Status', pending: 'Menunggu',
     processing: 'Diproses', success: 'Berjaya', failed: 'Gagal',
@@ -31,9 +31,10 @@ const dict = {
   }
 };
 
+const API_BASE = 'https://msa4.bihoyo.com';
+
 const state = {
   token: localStorage.getItem('token') || '',
-  server: localStorage.getItem('server') || '',
   lang: localStorage.getItem('lang') || getNativeLang(),
   stream: null,
   scanning: false,
@@ -87,21 +88,12 @@ function showPage(name) {
 }
 
 async function api(path, options = {}) {
-  const base = normalizeServer(state.server);
   const headers = { 'Content-Type': 'application/json' };
   if (state.token) headers.Authorization = `Bearer ${state.token}`;
-  const res = await fetch(`${base}${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   const data = await readJson(res);
   if (data.code !== 0) throw new Error(data.msg || 'Request failed');
   return data.data;
-}
-
-function normalizeServer(value) {
-  let server = String(value || '').trim();
-  if (!server.startsWith('http://') && !server.startsWith('https://')) {
-    server = `http://${server}`;
-  }
-  return server.endsWith('/') ? server.slice(0, -1) : server;
 }
 
 async function readJson(res) {
@@ -113,19 +105,16 @@ async function readJson(res) {
 }
 
 async function login() {
-  state.server = el('serverUrl').value.trim();
   const user = el('loginUser').value.trim();
   const password = el('loginPassword').value;
-  if (!state.server || !user || !password) return setText('loginMsg', 'Missing fields');
+  if (!user || !password) return setText('loginMsg', 'Missing fields');
   try {
     const data = await api('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ user, password })
     });
     state.token = data.token;
-    state.server = normalizeServer(state.server);
     localStorage.setItem('token', state.token);
-    localStorage.setItem('server', state.server);
     await loadMe();
     showPage('records');
   } catch (err) {
@@ -309,10 +298,9 @@ window.MobileNative = {
   }
 };
 
-el('serverUrl').value = state.server;
 bindEvents();
 applyLang();
-if (state.token && state.server) {
+if (state.token) {
   loadMe();
   showPage('records');
 } else {
